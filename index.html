@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>生肖号码记录表</title>
+<style>
+  :root{
+    --paper:#fdf3e7;
+    --ink:#2b1d14;
+    --red:#9c2b1f;
+    --red-deep:#6f1c14;
+    --gold:#c8952a;
+    --line:#e3c9a6;
+    --cell-bg:#ffffff;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei","Heiti SC",sans-serif;}
+
+  .topbar{
+    background:linear-gradient(135deg,var(--red) 0%,var(--red-deep) 100%);
+    color:#fbe9c9;
+    padding:18px 16px 22px;
+    text-align:center;
+    position:relative;
+    box-shadow:0 3px 10px rgba(0,0,0,.25);
+  }
+  .topbar h1{
+    margin:0;
+    font-size:20px;
+    letter-spacing:2px;
+    font-weight:700;
+  }
+  .topbar .sub{
+    margin-top:4px;
+    font-size:12px;
+    color:#f0d49a;
+    letter-spacing:1px;
+  }
+
+  .toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    align-items:center;
+    justify-content:center;
+    padding:12px 10px;
+    background:#fff8ec;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    z-index:20;
+  }
+  .toolbar label{font-size:13px;color:var(--red-deep);}
+  .toolbar input[type=number]{
+    width:70px;
+    padding:6px 8px;
+    border:1px solid var(--line);
+    border-radius:6px;
+    font-size:14px;
+    text-align:center;
+  }
+  .btn{
+    border:none;
+    border-radius:8px;
+    padding:8px 14px;
+    font-size:13px;
+    font-weight:600;
+    color:#fff;
+    background:var(--red);
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .btn:active{transform:scale(0.96);}
+  .btn.secondary{background:var(--gold); color:#3a2604;}
+  .btn.danger{background:#7a7a7a;}
+
+  .table-wrap{
+    overflow-x:auto;
+    -webkit-overflow-scrolling:touch;
+    padding:10px;
+  }
+  table{
+    border-collapse:separate;
+    border-spacing:0;
+    min-width:100%;
+  }
+  thead th{
+    font-size:11px;
+    color:#7a5a2c;
+    padding:4px 2px;
+    font-weight:600;
+    text-align:center;
+  }
+  th.label-col, td.label-col{
+    position:sticky;
+    left:0;
+    background:#fbe6c4;
+    z-index:5;
+    box-shadow:2px 0 4px rgba(0,0,0,.08);
+  }
+  td.label-col{
+    font-size:12.5px;
+    font-weight:700;
+    color:var(--red-deep);
+    text-align:center;
+    padding:6px 8px;
+    border:1px solid var(--line);
+    white-space:nowrap;
+    border-radius:8px 0 0 8px;
+  }
+  th.label-col{border-radius:8px 0 0 0;}
+
+  td.data-col{
+    border:1px solid var(--line);
+    background:var(--cell-bg);
+    padding:5px 4px;
+    text-align:center;
+    vertical-align:top;
+  }
+  tr:nth-child(even) td.data-col{background:#fffefb;}
+
+  .num-input{
+    width:46px;
+    padding:5px 2px;
+    border:1px solid #d8c39c;
+    border-radius:6px;
+    text-align:center;
+    font-size:15px;
+    font-weight:600;
+    color:var(--ink);
+    background:#fff;
+  }
+  .num-input:focus{
+    outline:2px solid var(--gold);
+    border-color:var(--gold);
+  }
+  .zodiac-tag{
+    margin-top:4px;
+    font-size:11px;
+    line-height:1.3;
+    min-height:14px;
+    color:var(--red);
+    font-weight:600;
+  }
+  .zodiac-emoji{font-size:14px; display:block;}
+
+  .row-actions{
+    display:flex;
+    justify-content:center;
+    padding:2px 0;
+  }
+  .row-del{
+    border:none;
+    background:transparent;
+    color:#b3897e;
+    font-size:16px;
+    padding:2px 6px;
+    cursor:pointer;
+  }
+
+  .footer-note{
+    text-align:center;
+    font-size:11.5px;
+    color:#8a6a44;
+    padding:10px 16px 26px;
+    line-height:1.6;
+  }
+
+  .save-flash{
+    position:fixed;
+    bottom:16px;
+    left:50%;
+    transform:translateX(-50%) translateY(20px);
+    background:rgba(43,29,20,.88);
+    color:#fdf3e7;
+    padding:8px 16px;
+    border-radius:20px;
+    font-size:12.5px;
+    opacity:0;
+    transition:opacity .25s ease, transform .25s ease;
+    pointer-events:none;
+    z-index:50;
+  }
+  .save-flash.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>号码 · 生肖对照记录表</h1>
+  <div class="sub">丙午年生肖号码表 · 输入号码自动显示生肖</div>
+</div>
+
+<div class="toolbar">
+  <label>起始号码：</label>
+  <input type="number" id="startNum" value="182">
+  <button class="btn secondary" id="applyStart">应用</button>
+  <button class="btn" id="addRow">＋ 添加一行</button>
+  <button class="btn danger" id="clearAll">清空全部</button>
+</div>
+
+<div class="table-wrap">
+  <table id="grid">
+    <thead>
+      <tr id="headRow">
+        <th class="label-col">区间</th>
+      </tr>
+    </thead>
+    <tbody id="gridBody"></tbody>
+  </table>
+</div>
+
+<div class="footer-note">
+  数据自动保存在本设备浏览器中，关闭网页后再次打开仍会保留。<br>
+  如需在新设备使用，请重新打开本文件（数据不会跨设备同步）。
+</div>
+
+<div class="save-flash" id="saveFlash">已保存</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'zodiac_tracker_v1';
+  const COLS = 10;
+
+  // 生肖映射：号码 % 12 -> 生肖 （1~12 对应表格中的顺序）
+  const ZODIAC_ORDER = [
+    {n:'未羊', e:'🐑'}, // r === 0 (即 12)
+    {n:'午马', e:'🐴'}, // r === 1
+    {n:'巳蛇', e:'🐍'}, // r === 2
+    {n:'辰龙', e:'🐉'}, // r === 3
+    {n:'卯兔', e:'🐇'}, // r === 4
+    {n:'寅虎', e:'🐯'}, // r === 5
+    {n:'丑牛', e:'🐂'}, // r === 6
+    {n:'子鼠', e:'🐭'}, // r === 7
+    {n:'亥猪', e:'🐷'}, // r === 8
+    {n:'戌狗', e:'🐶'}, // r === 9
+    {n:'酉鸡', e:'🐔'}, // r === 10
+    {n:'申猴', e:'🐒'}  // r === 11
+  ];
+
+  function getZodiac(numStr){
+    if(numStr === '' || numStr === null || numStr === undefined) return null;
+    const n = parseInt(numStr, 10);
+    if(isNaN(n) || n <= 0) return null;
+    const r = n % 12;
+    return ZODIAC_ORDER[r];
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed && typeof parsed === 'object'){
+          return {
+            startNum: parsed.startNum || 182,
+            rowCount: parsed.rowCount || 8,
+            values: parsed.values || {}
+          };
+        }
+      }
+    }catch(e){ /* ignore corrupt data */ }
+    return { startNum: 182, rowCount: 8, values: {} };
+  }
+
+  let state = loadState();
+
+  const startNumInput = document.getElementById('startNum');
+  const headRow = document.getElementById('headRow');
+  const gridBody = document.getElementById('gridBody');
+  const saveFlash = document.getElementById('saveFlash');
+
+  startNumInput.value = state.startNum;
+
+  function buildHead(){
+    headRow.innerHTML = '<th class="label-col">区间</th>';
+    for(let c=1; c<=COLS; c++){
+      const th = document.createElement('th');
+      th.textContent = c;
+      headRow.appendChild(th);
+    }
+  }
+
+  function rowLabel(rowIndex){
+    const start = state.startNum + rowIndex*10;
+    const end = start + 9;
+    return start + '-' + end;
+  }
+
+  function renderZodiacFor(input){
+    const key = input.dataset.key;
+    const wrap = input.parentElement.querySelector('.zodiac-tag');
+    const z = getZodiac(input.value);
+    if(z){
+      wrap.innerHTML = '<span class="zodiac-emoji">'+z.e+'</span>'+z.n;
+    }else{
+      wrap.innerHTML = '';
+    }
+  }
+
+  function persist(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    saveFlash.classList.add('show');
+    clearTimeout(persist._t);
+    persist._t = setTimeout(()=> saveFlash.classList.remove('show'), 900);
+  }
+
+  function buildBody(){
+    gridBody.innerHTML = '';
+    for(let r=0; r<state.rowCount; r++){
+      const tr = document.createElement('tr');
+
+      const labelTd = document.createElement('td');
+      labelTd.className = 'label-col';
+      labelTd.textContent = rowLabel(r);
+      tr.appendChild(labelTd);
+
+      for(let c=1; c<=COLS; c++){
+        const td = document.createElement('td');
+        td.className = 'data-col';
+
+        const key = 'r'+r+'c'+c;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = 'numeric';
+        input.pattern = '[0-9]*';
+        input.className = 'num-input';
+        input.dataset.key = key;
+        input.value = state.values[key] || '';
+
+        const tag = document.createElement('div');
+        tag.className = 'zodiac-tag';
+
+        input.addEventListener('input', function(){
+          if(input.value === ''){
+            delete state.values[key];
+          }else{
+            state.values[key] = input.value;
+          }
+          renderZodiacFor(input);
+          persist();
+        });
+
+        td.appendChild(input);
+        td.appendChild(tag);
+        tr.appendChild(td);
+
+        renderZodiacFor(input);
+      }
+      gridBody.appendChild(tr);
+    }
+  }
+
+  function rerenderAll(){
+    buildHead();
+    buildBody();
+  }
+
+  document.getElementById('applyStart').addEventListener('click', function(){
+    const v = parseInt(startNumInput.value, 10);
+    if(!isNaN(v)){
+      state.startNum = v;
+      persist();
+      buildBody();
+    }
+  });
+
+  document.getElementById('addRow').addEventListener('click', function(){
+    state.rowCount += 1;
+    persist();
+    buildBody();
+  });
+
+  document.getElementById('clearAll').addEventListener('click', function(){
+    if(confirm('确定要清空全部已输入的号码吗？此操作不可撤销。')){
+      state.values = {};
+      persist();
+      buildBody();
+    }
+  });
+
+  rerenderAll();
+})();
+</script>
+
+</body>
+</html>
